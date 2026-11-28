@@ -5,13 +5,23 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$originalHash = '73CE9A2405B455A93D1F13DB2AE555DA50406110217A349B6DD85C377FBDB9D1'
-$patchedHash = 'E958319DE43E1425DBFA00B0503B30809A6B8ED854C2AE1C8849B81904F0DDE1'
-$patchOffset = 0x306502f
+$builds = @(
+    @{
+        Version = '2.35.1'
+        OriginalHash = '73CE9A2405B455A93D1F13DB2AE555DA50406110217A349B6DD85C377FBDB9D1'
+        PatchedHash = 'E958319DE43E1425DBFA00B0503B30809A6B8ED854C2AE1C8849B81904F0DDE1'
+        Offset = 0x306502f
+    },
+    @{
+        Version = '2.36.0'
+        OriginalHash = 'A8895EEBA5C358B02EF369CE239E334AA4627B2A4E95763497B5242E098EBDEE'
+        PatchedHash = '15E9BD297DFCFCCA06D6AF53E8B274ED84DF16355B7055FD179BB6EB3AEE03C9'
+        Offset = 0x3226bcf
+    }
+)
 $patchHex = '4983fb090f85fffeffff41837c2408030f84f3feffff49bb667265652d7469654d391a0f85e0feffff41807a08720f85d5feffff498b4c2410498b542418488954246848898c24b80000004c89e0909090'
 $serverPath = Join-Path $InstallDirectory 'resources\bin\language_server.exe'
 $appPath = Join-Path $InstallDirectory 'Antigravity.exe'
-$backupPath = "$serverPath.original-2.35.1"
 $mutex = $null
 $locked = $false
 $server = $null
@@ -39,9 +49,14 @@ try {
     if (-not $locked) { throw 'Another patch launcher is busy. Try again shortly.' }
     if (-not (Test-Path -LiteralPath $appPath)) { throw "Antigravity not found at $appPath" }
     $hash = (Get-FileHash -LiteralPath $serverPath -Algorithm SHA256).Hash
-    if ($hash -ne $originalHash -and $hash -ne $patchedHash) {
-        throw "Unsupported language_server build. This patch supports 2.35.1 only. SHA256: $hash"
+    $build = $builds | Where-Object { $_.OriginalHash -eq $hash -or $_.PatchedHash -eq $hash }
+    if (-not $build) {
+        throw "Unsupported language_server build. This patch supports verified 2.35.1 and 2.36.0 builds. SHA256: $hash"
     }
+    $originalHash = $build.OriginalHash
+    $patchedHash = $build.PatchedHash
+    $patchOffset = $build.Offset
+    $backupPath = "$serverPath.original-$($build.Version)"
     if ($CheckOnly) {
         Write-Host "Supported build. Patched: $($hash -eq $patchedHash)"
     }
