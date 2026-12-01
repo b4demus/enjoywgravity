@@ -17,6 +17,12 @@ $builds = @(
         OriginalHash = 'A8895EEBA5C358B02EF369CE239E334AA4627B2A4E95763497B5242E098EBDEE'
         PatchedHash = '15E9BD297DFCFCCA06D6AF53E8B274ED84DF16355B7055FD179BB6EB3AEE03C9'
         Offset = 0x3226bcf
+    },
+    @{
+        Version = '2.37.0'
+        OriginalHash = '777E6D1CCE5C93A9802D6DD47D708E330BBE1526CBC0B6A57DB2B3CC0BF3023C'
+        PatchedHash = '4E4638E6DAF29263A9839EDF268C8A32C5C961E13381A2ADC659899A04B1C275'
+        Offset = 0x324feaf
     }
 )
 $patchHex = '4983fb090f85fffeffff41837c2408030f84f3feffff49bb667265652d7469654d391a0f85e0feffff41807a08720f85d5feffff498b4c2410498b542418488954246848898c24b80000004c89e0909090'
@@ -51,7 +57,8 @@ try {
     $hash = (Get-FileHash -LiteralPath $serverPath -Algorithm SHA256).Hash
     $build = $builds | Where-Object { $_.OriginalHash -eq $hash -or $_.PatchedHash -eq $hash }
     if (-not $build) {
-        throw "Unsupported language_server build. This patch supports verified 2.35.1 and 2.36.0 builds. SHA256: $hash"
+        $supported = ($builds | ForEach-Object { $_.Version }) -join ', '
+        throw "Unsupported language_server build. This patch supports verified $supported builds. SHA256: $hash"
     }
     $originalHash = $build.OriginalHash
     $patchedHash = $build.PatchedHash
